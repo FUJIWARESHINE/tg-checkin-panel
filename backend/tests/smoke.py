@@ -318,6 +318,12 @@ def main() -> int:
         check("非法代理被拒", r.status_code == 400, f"{r.status_code}")
         r = client.put("/api/system/settings", json={"timezone": "Not/AZone"})
         check("非法时区被拒", r.status_code == 400, f"{r.status_code}")
+        r = client.put("/api/system/settings", json={"timezone": "UTC"})
+        check("保存时区", r.status_code == 200, r.text[:300])
+        r = client.get("/api/system/settings")
+        check("时区生效", r.status_code == 200 and r.json()["settings"]["timezone"] == "UTC", r.text[:200])
+        r = client.put("/api/system/settings", json={"timezone": "Asia/Shanghai"})
+        check("时区恢复", r.status_code == 200, r.text[:300])
 
         r = client.post("/api/system/scheduler/rebuild")
         check("重建调度", r.status_code == 200, r.text[:200])

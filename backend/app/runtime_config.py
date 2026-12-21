@@ -30,6 +30,14 @@ EDITABLE = {
 
 SECRET_FIELDS = {"openai_api_key"}
 
+# 接口/存储用的 key 与 Settings 字段名不一致时的映射。
+# timezone 落库和接口都叫 timezone，但 Settings 里的字段名是 tz（环境变量 TZ）。
+SETTINGS_ATTR = {"timezone": "tz"}
+
+
+def _apply(key: str, value: Any) -> None:
+    setattr(settings, SETTINGS_ATTR.get(key, key), value)
+
 
 async def load() -> dict[str, Any]:
     """启动时把库里保存的设置应用到 settings。"""
@@ -42,7 +50,7 @@ async def load() -> dict[str, Any]:
             value = row.value
             if row.key in SECRET_FIELDS and isinstance(value, str):
                 value = decrypt(value) or ""
-            setattr(settings, row.key, value)
+            _apply(row.key, value)
             applied[row.key] = value
     if applied:
         logger.info("已应用 %s 项运行时设置", len(applied))
@@ -62,7 +70,7 @@ async def save(values: dict[str, Any]) -> dict[str, Any]:
                 session.add(AppSetting(key=key, value=stored))
             else:
                 row.value = stored
-            setattr(settings, key, value)
+            _apply(key, value)
             saved[key] = "********" if key in SECRET_FIELDS and value else value
     return saved
 
