@@ -21,6 +21,16 @@ def render_template(template: str, context: dict[str, Any]) -> str:
     return _VAR_RE.sub(repl, template or "")
 
 
+def split_keywords(pattern: str) -> list[str]:
+    """把「包含关键词」拆成多个词：「签到成功|已签到|获得」→ 三个词，任一命中即可。
+
+    只用于 contains 模式；regex 模式保持正则原样，exact 保持整串比较。
+    分隔符支持半角 |、全角｜ 和换行。
+    """
+    parts = re.split(r"[|｜\r\n]+", pattern or "")
+    return [p.strip() for p in parts if p.strip()]
+
+
 def match_text(pattern: str, text: str, mode: str = "contains") -> tuple[bool, str]:
     """返回 (是否命中, 命中片段)。"""
     text = text or ""
@@ -37,11 +47,13 @@ def match_text(pattern: str, text: str, mode: str = "contains") -> tuple[bool, s
         except re.error:
             return False, ""
         return (m is not None), (m.group(0) if m else "")
-    # contains
-    idx = text.lower().find(pattern.lower())
-    if idx < 0:
-        return False, ""
-    return True, text[idx : idx + len(pattern)]
+    # contains：按 | 拆分，命中任意一个词即算匹配
+    lower_text = text.lower()
+    for term in split_keywords(pattern):
+        idx = lower_text.find(term.lower())
+        if idx >= 0:
+            return True, text[idx : idx + len(term)]
+    return False, ""
 
 
 def match_any(keywords: list[str], text: str, mode: str = "contains") -> tuple[bool, str]:

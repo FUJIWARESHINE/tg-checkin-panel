@@ -78,7 +78,13 @@ export const STEP_META: Record<string, StepMeta> = {
           { label: '任意回复', value: 'all' }
         ]
       },
-      { key: 'match.keyword', label: '关键词 / 正则', type: 'text', placeholder: '签到成功|获得|积分' }
+      {
+        key: 'match.keyword',
+        label: '关键词 / 正则',
+        type: 'text',
+        placeholder: '签到成功|获得|积分',
+        hint: '包含关键词：多个词用 | 分隔，命中任意一个即算匹配；正则匹配：按正则表达式匹配'
+      }
     ]
   },
   ai_choose: {
@@ -115,7 +121,7 @@ export const STEP_META: Record<string, StepMeta> = {
           { label: '不为空', value: 'not_empty' }
         ]
       },
-      { key: 'value', label: '比较值', type: 'text', placeholder: '已签到' },
+      { key: 'value', label: '比较值', type: 'text', placeholder: '已签到', hint: '「包含」模式可用 | 分隔多个词（任一命中即可）' },
       {
         key: 'then',
         label: '命中后动作',

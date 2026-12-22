@@ -115,6 +115,22 @@ def main() -> int:
         check("GET /healthz", r.status_code == 200 and r.json()["ok"], r.text[:200])
         check("调度器已运行", r.json().get("scheduler") is True, str(r.json()))
 
+        print("\n== 文本匹配 ==")
+        from app.utils.text import match_text
+
+        ok, snip = match_text("签到成功|已签到|获得|积分", "尊贵的王者Lv7，您获得了 0.945GB 流量.", "contains")
+        check("包含关键词支持 | 多词（命中任意一个）", ok and snip == "获得", f"{ok} {snip!r}")
+        ok, _ = match_text("签到成功｜已签到", "今日已签到", "contains")
+        check("包含关键词支持全角 ｜ 分隔", ok, str(ok))
+        ok, _ = match_text("签到成功|已签到", "您获得了 0.945GB 流量.", "contains")
+        check("多词都未命中时不算成功", not ok, str(ok))
+        ok, snip = match_text("签到成功|获得", "签到成功，积分 +12", "contains")
+        check("多词命中返回实际命中的词", ok and snip == "签到成功", f"{ok} {snip!r}")
+        ok, _ = match_text("a|b", "xxbxx", "exact")
+        check("完全相等不受 | 影响", not ok, str(ok))
+        ok, _ = match_text("获得\\d+GB", "您获得了 0.945GB 流量.", "regex")
+        check("正则模式行为不变", not ok, str(ok))
+
         print("\n== 鉴权 ==")
         r = client.get("/api/system/info")
         check("未登录被拒（401）", r.status_code == 401, f"{r.status_code} {r.text[:120]}")
